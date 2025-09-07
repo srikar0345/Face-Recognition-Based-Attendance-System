@@ -1,0 +1,701 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <!-- Side Panel -->
+    <div class="admin-sidebar">
+        <div class="sidebar-header">
+            <h4>Admin Panel</h4>
+        </div>
+        <ul class="nav flex-column">
+            <li class="nav-item">
+                <a class="nav-link {% if active_page == 'dashboard' %}active{% endif %}" href="{{ url_for('admin_dashboard') }}">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if active_page == 'register_student' %}active{% endif %}" href="{{ url_for('register_student') }}">
+                    <i class="fas fa-user-plus"></i> Register New Student
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if active_page == 'register_faculty' %}active{% endif %}" href="{{ url_for('register_faculty') }}">
+                    <i class="fas fa-chalkboard-teacher"></i> Register New Faculty
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if active_page == 'manage_students' %}active{% endif %}" href="{{ url_for('manage_students') }}">
+                    <i class="fas fa-users"></i> Manage Students
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if active_page == 'manage_faculty' %}active{% endif %}" href="{{ url_for('manage_faculty') }}">
+                    <i class="fas fa-chalkboard"></i> Manage Faculty
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if active_page == 'reports' %}active{% endif %}" href="{{ url_for('admin_reports') }}">
+                    <i class="fas fa-chart-bar"></i> Reports
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if active_page == 'train_model' %}active{% endif %}" href="{{ url_for('train_model_page') }}">
+                    <i class="fas fa-robot"></i> Train Model
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="{{ url_for('logout') }}">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    <!-- Main Content -->
+    <div class="admin-content">
+        {% if active_page == 'dashboard' %}
+        <div class="content-header">
+            <h2>Dashboard Overview</h2>
+        </div>
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card bg-primary text-white">
+                    <div class="card-body">
+                        <h6>Total Students</h6>
+                        <h3>{{ total_students }}</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-success text-white">
+                    <div class="card-body">
+                        <h6>Total Faculty</h6>
+                        <h3>{{ total_faculty }}</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-info text-white">
+                    <div class="card-body">
+                        <h6>Average Attendance</h6>
+                        <h3>{{ avg_attendance }}%</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">System Overview</h5>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <canvas id="attendanceTrendChart"></canvas>
+                            </div>
+                            <div class="col-md-6">
+                                <canvas id="classDistributionChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if active_page == 'register_student' %}
+        <div class="content-header">
+            <h2>Register New Student</h2>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <form action="{{ url_for('register_student') }}" method="post" enctype="multipart/form-data">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="student_id" class="form-label">Student ID</label>
+                                <input type="text" class="form-control" id="student_id" name="student_id" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="student_name" class="form-label">Student Name</label>
+                                <input type="text" class="form-control" id="student_name" name="student_name" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="class" class="form-label">Class</label>
+                                <input type="text" class="form-control" id="class" name="class" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="password" class="form-label">Password</label>
+                                <input type="password" class="form-control" id="password" name="password" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Student Images (20 images required)</label>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card mb-3">
+                                    <div class="card-body">
+                                        <h6 class="card-title">Option 1: Camera Capture</h6>
+                                        <div class="camera-container mb-3">
+                                            <video id="camera" class="img-fluid" autoplay playsinline></video>
+                                        </div>
+                                        <div class="d-flex gap-2">
+                                            <button type="button" class="btn btn-primary" onclick="startCamera()">
+                                                <i class="fas fa-camera"></i> Start Camera
+                                            </button>
+                                            <button type="button" class="btn btn-success" onclick="captureImage()" id="captureBtn" disabled>
+                                                <i class="fas fa-camera-retro"></i> Capture
+                                            </button>
+                                        </div>
+                                        <div id="capturedImages" class="mt-3 d-flex flex-wrap gap-2"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h6 class="card-title">Option 2: Upload Images</h6>
+                                        <input type="file" class="form-control mb-3" id="student_images" name="student_images" accept="image/*" multiple>
+                                        <div id="uploadedImages" class="d-flex flex-wrap gap-2"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="alert alert-info mt-3">
+                            <i class="fas fa-info-circle"></i> The system will automatically generate additional images if needed to reach 20 images per student.
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Register Student</button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if active_page == 'register_faculty' %}
+        <div class="content-header">
+            <h2>Register New Faculty</h2>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <form action="{{ url_for('register_faculty') }}" method="post">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="faculty_id" class="form-label">Faculty ID</label>
+                                <input type="text" class="form-control" id="faculty_id" name="faculty_id" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="faculty_name" class="form-label">Name</label>
+                                <input type="text" class="form-control" id="faculty_name" name="faculty_name" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="department" class="form-label">Department</label>
+                                <input type="text" class="form-control" id="department" name="department" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="email" class="form-label">Email</label>
+                                <input type="email" class="form-control" id="email" name="email" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password</label>
+                        <input type="password" class="form-control" id="password" name="password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Register Faculty</button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if active_page == 'manage_students' %}
+        <div class="content-header">
+            <h2>Manage Students</h2>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Student ID</th>
+                                <th>Name</th>
+                                <th>Class</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for student in students %}
+                            <tr>
+                                <td>{{ student['Student ID'] }}</td>
+                                <td>{{ student['Name'] }}</td>
+                                <td>{{ student['Class'] }}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-warning" onclick="editStudent('{{ student['Student ID'] }}')">Edit</button>
+                                    <button class="btn btn-sm btn-danger" onclick="deleteStudent('{{ student['Student ID'] }}')">Delete</button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if active_page == 'manage_faculty' %}
+        <div class="content-header">
+            <h2>Manage Faculty</h2>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Faculty ID</th>
+                                <th>Name</th>
+                                <th>Department</th>
+                                <th>Email</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for faculty in faculty_list %}
+                            <tr>
+                                <td>{{ faculty['Faculty ID'] }}</td>
+                                <td>{{ faculty['Name'] }}</td>
+                                <td>{{ faculty['Department'] }}</td>
+                                <td>{{ faculty['Email'] }}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-warning" onclick="editFaculty('{{ faculty['Faculty ID'] }}')">Edit</button>
+                                    <button class="btn btn-sm btn-danger" onclick="deleteFaculty('{{ faculty['Faculty ID'] }}')">Delete</button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if active_page == 'reports' %}
+        <div class="content-header">
+            <h2>Student Analysis Reports</h2>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="student_select" class="form-label">Select Student</label>
+                            <select class="form-select" id="student_select" onchange="updateStudentReport()">
+                                {% for student in students %}
+                                <option value="{{ student['Student ID'] }}">{{ student['Name'] }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="date_range" class="form-label">Date Range</label>
+                            <select class="form-select" id="date_range" onchange="updateStudentReport()">
+                                <option value="week">Last Week</option>
+                                <option value="month">Last Month</option>
+                                <option value="year">Last Year</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-12">
+                        <canvas id="studentReportChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if active_page == 'train_model' %}
+        <div class="content-header">
+            <h2>Face Recognition Model Training</h2>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">Model Status</h5>
+                        <div class="model-status mb-4">
+                            {% if model_exists %}
+                            <div class="alert alert-success">
+                                <i class="fas fa-check-circle"></i> Model is trained and ready
+                            </div>
+                            {% else %}
+                            <div class="alert alert-warning">
+                                <i class="fas fa-exclamation-triangle"></i> Model needs to be trained
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="training-stats mb-4">
+                            <h6>Training Statistics</h6>
+                            <ul class="list-group">
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    Total Students
+                                    <span class="badge bg-primary rounded-pill">{{ students|length }}</span>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    Students with Images
+                                    <span class="badge bg-success rounded-pill" id="studentsWithImages">0</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <button id="trainModelBtn" class="btn btn-primary" onclick="startModelTraining()">
+                            <i class="fas fa-play"></i> Start Training
+                        </button>
+                        <div id="trainingProgress" class="mt-3" style="display: none;">
+                            <div class="progress">
+                                <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%"></div>
+                            </div>
+                            <p class="mt-2" id="trainingStatus">Training in progress...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">Test Model</h5>
+                        <form id="testModelForm" class="mb-4">
+                            <div class="mb-3">
+                                <label for="testImage" class="form-label">Upload Test Image</label>
+                                <input type="file" class="form-control" id="testImage" name="test_image" accept="image/*" required>
+                            </div>
+                            <button type="submit" class="btn btn-success" {% if not model_exists %}disabled{% endif %}>
+                                <i class="fas fa-vial"></i> Test Model
+                            </button>
+                        </form>
+
+                        <div id="testResults" style="display: none;">
+                            <h6>Test Results</h6>
+                            <div class="table-responsive">
+                                <table class="table">
+                                    <thead>
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>Confidence</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="testResultsBody">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://kit.fontawesome.com/your-font-awesome-kit.js"></script>
+<script>
+    {% if active_page == 'dashboard' %}
+    // Attendance Trend Chart
+    const attendanceTrendCtx = document.getElementById('attendanceTrendChart').getContext('2d');
+    new Chart(attendanceTrendCtx, {
+        type: 'line',
+        data: {
+            labels: {{ attendance_dates | tojson }},
+            datasets: [{
+                label: 'Attendance Rate',
+                data: {{ attendance_rates | tojson }},
+                borderColor: '#007bff',
+                tension: 0.1
+            }]
+        },
+        options: {
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100
+                }
+            }
+        }
+    });
+
+    // Class Distribution Chart
+    const classDistributionCtx = document.getElementById('classDistributionChart').getContext('2d');
+    new Chart(classDistributionCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ class_names | tojson }},
+            datasets: [{
+                label: 'Number of Students',
+                data: {{ class_counts | tojson }},
+                backgroundColor: '#28a745'
+            }]
+        }
+    });
+    {% endif %}
+
+    {% if active_page == 'reports' %}
+    function updateStudentReport() {
+        const studentId = document.getElementById('student_select').value;
+        const dateRange = document.getElementById('date_range').value;
+        
+        // Fetch student report data
+        fetch(`/admin/student_report/${studentId}/${dateRange}`)
+            .then(response => response.json())
+            .then(data => {
+                // Update chart with new data
+                updateStudentReportChart(data);
+            });
+    }
+
+    function updateStudentReportChart(data) {
+        const ctx = document.getElementById('studentReportChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: data.dates,
+                datasets: [{
+                    label: 'Attendance Rate',
+                    data: data.rates,
+                    borderColor: '#007bff',
+                    tension: 0.1
+                }]
+            },
+            options: {
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100
+                    }
+                }
+            }
+        });
+    }
+    {% endif %}
+
+    function editStudent(studentId) {
+        // Implement edit student functionality
+    }
+
+    function deleteStudent(studentId) {
+        if (confirm('Are you sure you want to delete this student?')) {
+            fetch(`/admin/delete_student/${studentId}`, { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        alert('Error deleting student');
+                    }
+                });
+        }
+    }
+
+    function editFaculty(facultyId) {
+        // Implement edit faculty functionality
+    }
+
+    function deleteFaculty(facultyId) {
+        if (confirm('Are you sure you want to delete this faculty member?')) {
+            fetch(`/admin/delete_faculty/${facultyId}`, { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        alert('Error deleting faculty member');
+                    }
+                });
+        }
+    }
+
+    // Count students with images
+    document.addEventListener('DOMContentLoaded', function() {
+        if (document.getElementById('studentsWithImages')) {
+            const students = {{ students|tojson|safe if students else '[]' }};
+            const studentsWithImages = students.filter(student => student['Image Path'] && student['Image Path'] !== 'nan').length;
+            document.getElementById('studentsWithImages').textContent = studentsWithImages;
+        }
+    });
+
+    function startModelTraining() {
+        const btn = document.getElementById('trainModelBtn');
+        const progress = document.getElementById('trainingProgress');
+        const progressBar = progress.querySelector('.progress-bar');
+        const status = document.getElementById('trainingStatus');
+        
+        btn.disabled = true;
+        progress.style.display = 'block';
+        
+        fetch('/admin/train_model/start', {
+            method: 'POST'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                status.textContent = `Training completed! Processed ${data.total_faces} faces from ${data.total_students} students.`;
+                progressBar.style.width = '100%';
+                progressBar.classList.remove('progress-bar-animated');
+                setTimeout(() => location.reload(), 2000);
+            } else {
+                status.textContent = `Error: ${data.message}`;
+                progressBar.style.width = '0%';
+                btn.disabled = false;
+            }
+        })
+        .catch(error => {
+            status.textContent = `Error: ${error.message}`;
+            progressBar.style.width = '0%';
+            btn.disabled = false;
+        });
+    }
+
+    document.getElementById('testModelForm')?.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(this);
+        const results = document.getElementById('testResults');
+        const resultsBody = document.getElementById('testResultsBody');
+        
+        fetch('/admin/train_model/test', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                resultsBody.innerHTML = '';
+                data.results.forEach(result => {
+                    resultsBody.innerHTML += `
+                        <tr>
+                            <td>${result.name}</td>
+                            <td>${result.confidence}%</td>
+                        </tr>
+                    `;
+                });
+                results.style.display = 'block';
+            } else {
+                alert(`Error: ${data.message}`);
+            }
+        })
+        .catch(error => {
+            alert(`Error: ${error.message}`);
+        });
+    });
+
+    let stream = null;
+    let capturedImages = [];
+    let uploadedImages = [];
+
+    async function startCamera() {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            document.getElementById('camera').srcObject = stream;
+            document.getElementById('captureBtn').disabled = false;
+        } catch (err) {
+            alert('Error accessing camera: ' + err.message);
+        }
+    }
+
+    function captureImage() {
+        const video = document.getElementById('camera');
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0);
+        
+        const imageData = canvas.toDataURL('image/jpeg');
+        capturedImages.push(imageData);
+        updateImageDisplay();
+    }
+
+    function handleImageUpload(event) {
+        const files = event.target.files;
+        for (let file of files) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                uploadedImages.push(e.target.result);
+                updateImageDisplay();
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+
+    function updateImageDisplay() {
+        const totalImages = capturedImages.length + uploadedImages.length;
+        const container = document.getElementById('capturedImages');
+        container.innerHTML = '';
+        
+        [...capturedImages, ...uploadedImages].forEach((img, index) => {
+            const imgWrapper = document.createElement('div');
+            imgWrapper.className = 'position-relative';
+            imgWrapper.innerHTML = `
+                <img src="${img}" class="img-thumbnail" style="width: 100px; height: 100px; object-fit: cover;">
+                <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0" 
+                        onclick="removeImage(${index})">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+            container.appendChild(imgWrapper);
+        });
+
+        // Update form validation
+        const submitBtn = document.querySelector('form button[type="submit"]');
+        submitBtn.disabled = totalImages === 0;
+    }
+
+    function removeImage(index) {
+        if (index < capturedImages.length) {
+            capturedImages.splice(index, 1);
+        } else {
+            uploadedImages.splice(index - capturedImages.length, 1);
+        }
+        updateImageDisplay();
+    }
+
+    // Initialize image upload handler
+    document.getElementById('student_images')?.addEventListener('change', handleImageUpload);
+
+    // Clean up camera stream when leaving the page
+    window.addEventListener('beforeunload', () => {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+    });
+</script>
+{% endblock %}
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin_dashboard.css') }}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"> 

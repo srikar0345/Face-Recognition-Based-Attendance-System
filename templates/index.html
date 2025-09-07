@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome - Student Attendance System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 text-center">
+        <h1 class="display-4 mb-4">Welcome to Student Attendance System</h1>
+        <p class="lead mb-5">Please select your role to continue</p>
+        
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h5 class="card-title">Student</h5>
+                        <p class="card-text">View your attendance and analysis</p>
+                        <a href="{{ url_for('student_login') }}" class="btn btn-primary">Student Login</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h5 class="card-title">Teacher</h5>
+                        <p class="card-text">Mark attendance and view analysis</p>
+                        <a href="{{ url_for('faculty_login') }}" class="btn btn-success">Teacher Login</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h5 class="card-title">Admin</h5>
+                        <p class="card-text">Manage system and view reports</p>
+                        <a href="{{ url_for('admin_login') }}" class="btn btn-danger">Admin Login</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 
